@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baking Ingredient Converter</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Archivo+Black&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --lime: #E1F2BF;
+            --magenta: #BB04A3;
+            --pink: #FFE4F3;
+            --rose: #FFC8FB;
+            --navy: #083D77;
+            --white: #ffffff;
+            --shadow: rgba(8, 61, 119, 0.08);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--lime);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            color: var(--navy);
+        }
+
+        .container {
+            background: var(--white);
+            border-radius: 24px;
+            box-shadow: 
+                0 4px 6px var(--shadow),
+                0 20px 40px var(--shadow);
+            max-width: 600px;
+            width: 100%;
+            padding: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: var(--magenta);
+        }
+
+        h1 {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 400;
+            letter-spacing: -0.5px;
+            color: var(--navy);
+            margin-bottom: 2.5rem;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .section {
+            margin-bottom: 2.5rem;
+            animation: fadeSlideIn 0.6s ease-out backwards;
+        }
+
+        .section:nth-child(2) { animation-delay: 0.1s; }
+        .section:nth-child(3) { animation-delay: 0.2s; }
+        .section:nth-child(4) { animation-delay: 0.3s; }
+
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section-title {
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 400;
+            color: var(--magenta);
+            margin-bottom: 1rem;
+            letter-spacing: -0.3px;
+            text-transform: uppercase;
+            padding-bottom: 0.5rem;
+            border-bottom: 3px solid var(--pink);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .clear-link {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--magenta);
+            text-decoration: none;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .clear-link:hover {
+            color: var(--navy);
+            text-decoration: underline;
+        }
+
+        .field-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--navy);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 1rem;
+            border: 2px solid var(--pink);
+            border-radius: 12px;
+            background: white;
+            color: var(--navy);
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--magenta);
+            box-shadow: 0 0 0 3px rgba(187, 4, 163, 0.1);
+        }
+
+        select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1L6 6L11 1' stroke='%23083D77' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            padding-right: 2.5rem;
+        }
+
+        .ingredient-autocomplete {
+            position: relative;
+        }
+
+        .ingredient-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid var(--magenta);
+            border-top: none;
+            border-radius: 0 0 12px 12px;
+            max-height: 250px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            box-shadow: 0 4px 12px rgba(187, 4, 163, 0.15);
+        }
+
+        .ingredient-suggestions.show {
+            display: block;
+        }
+
+        .ingredient-suggestion {
+            padding: 0.75rem 1rem;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            font-size: 1rem;
+        }
+
+        .ingredient-suggestion:hover,
+        .ingredient-suggestion.selected {
+            background: var(--pink);
+        }
+
+        .ingredient-suggestion:last-child {
+            border-radius: 0 0 10px 10px;
+        }
+
+        .no-results {
+            padding: 0.75rem 1rem;
+            color: var(--magenta);
+            font-style: italic;
+            opacity: 0.7;
+        }
+
+        input[type="number"] {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .convert-btn {
+            width: 100%;
+            padding: 1.25rem;
+            font-family: 'Archivo Black', sans-serif;
+            font-size: 1.25rem;
+            letter-spacing: -0.3px;
+            text-transform: uppercase;
+            background: var(--magenta);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 16px rgba(187, 4, 163, 0.3);
+            margin-top: 1rem;
+        }
+
+        .convert-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 24px rgba(187, 4, 163, 0.4);
+            background: #a00390;
+        }
+
+        .convert-btn:active {
+            transform: translateY(0);
+        }
+
+        .result {
+            background: var(--pink);
+            border: 3px solid var(--magenta);
+            border-radius: 12px;
+            padding: 2rem;
+            text-align: center;
+            min-height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.4s ease;
+        }
+
+        .result.show {
+            animation: resultPop 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        @keyframes resultPop {
+            0% {
+                transform: scale(0.9);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.05);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .result-text {
+            font-size: 1.35rem;
+            color: var(--navy);
+            line-height: 1.8;
+            text-align: left;
+        }
+
+        .result-from {
+            font-weight: 400;
+        }
+
+        .result-to {
+            font-weight: 700;
+        }
+
+        .result-placeholder {
+            font-size: 1rem;
+            color: var(--magenta);
+            font-style: italic;
+            opacity: 0.7;
+            text-align: center;
+        }
+
+        .error {
+            color: #c44;
+            font-size: 0.95rem;
+            margin-top: 0.5rem;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 2rem 1.5rem;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .section-title {
+                font-size: 1.1rem;
+            }
+
+            .result-text {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Baking Ingredient Converter</h1>
+
+        <div class="section">
+            <h2 class="section-title">
+                <span>Start with:</span>
+                <a class="clear-link" onclick="clearForm()">Clear Form</a>
+            </h2>
+            
+            <div class="field-group">
+                <label for="ingredient">Ingredient:</label>
+                <div class="ingredient-autocomplete">
+                    <input type="text" id="ingredient" placeholder="Type to search ingredients" autocomplete="off">
+                    <div class="ingredient-suggestions" id="ingredientSuggestions"></div>
+                </div>
+            </div>
+
+            <div class="field-group">
+                <label for="quantity">Quantity:</label>
+                <input type="number" id="quantity" step="0.001" min="0" placeholder="Enter amount">
+            </div>
+
+            <div class="field-group">
+                <label for="fromUnit">Unit:</label>
+                <select id="fromUnit">
+                    <option value="">Select a unit</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Convert to:</h2>
+            
+            <div class="field-group">
+                <label for="toUnit">Unit:</label>
+                <select id="toUnit">
+                    <option value="">Select a unit</option>
+                </select>
+            </div>
+
+            <button class="convert-btn" onclick="convert()">Convert Now</button>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">Result</h2>
+            <div class="result" id="result">
+                <p class="result-placeholder">Enter values above and click "Convert Now"</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Ingredient data
+        const ingredients = [
+            {name: "Almond flour, fine", unit: "cup", gramsPerUnit: 112},
+            {name: "Almond paste", unit: "cup", gramsPerUnit: 235},
+            {name: "Almonds ground / meal", unit: "cup", gramsPerUnit: 90},
+            {name: "Almonds, chopped", unit: "cup", gramsPerUnit: 135},
+            {name: "Almonds, sliced", unit: "cup", gramsPerUnit: 105},
+            {name: "Almonds, slivered", unit: "cup", gramsPerUnit: 116},
+            {name: "Almonds, whole", unit: "cup", gramsPerUnit: 142},
+            {name: "Apples (peeled, sliced)", unit: "cup", gramsPerUnit: 113},
+            {name: "Apricot preserves", unit: "cup", gramsPerUnit: 340},
+            {name: "Arrowroot starch", unit: "TBSP", gramsPerUnit: 8},
+            {name: "Baking powder", unit: "tsp", gramsPerUnit: 4},
+            {name: "Baking soda", unit: "tsp", gramsPerUnit: 5},
+            {name: "Bananas (mashed)", unit: "cup", gramsPerUnit: 227},
+            {name: "Barley malt syrup", unit: "cup", gramsPerUnit: 336},
+            {name: "Blueberries, fresh or frozen", unit: "cup", gramsPerUnit: 140},
+            {name: "Butter", unit: "stick", gramsPerUnit: 113},
+            {name: "Buttermilk", unit: "cup", gramsPerUnit: 240},
+            {name: "Buttermilk powder", unit: "TBSP", gramsPerUnit: 9},
+            {name: "Cacao nibs", unit: "cup", gramsPerUnit: 120},
+            {name: "Carrots (grated)", unit: "cup", gramsPerUnit: 99},
+            {name: "Cherries (fresh or frozen, pitted)", unit: "cup", gramsPerUnit: 160},
+            {name: "Chocolate, chips or chopped (includes white chocolate)", unit: "cup", gramsPerUnit: 170},
+            {name: "Cocoa powder", unit: "cup", gramsPerUnit: 84},
+            {name: "Coconut cream or milk", unit: "cup", gramsPerUnit: 240},
+            {name: "Coconut flour", unit: "cup", gramsPerUnit: 128},
+            {name: "Coconut sugar", unit: "cup", gramsPerUnit: 154},
+            {name: "Coconut, dessicated unsweetened", unit: "cup", gramsPerUnit: 80},
+            {name: "Coconut, flaked unsweetened", unit: "cup", gramsPerUnit: 60},
+            {name: "Coconut, shredded & sweetened", unit: "cup", gramsPerUnit: 87},
+            {name: "Coconut, shredded unsweetened", unit: "cup", gramsPerUnit: 82},
+            {name: "Corn syrup", unit: "cup", gramsPerUnit: 317},
+            {name: "Cornstarch", unit: "TBSP", gramsPerUnit: 7.5},
+            {name: "Cottage cheese", unit: "cup", gramsPerUnit: 226},
+            {name: "Cranberries (fresh or frozen)", unit: "cup", gramsPerUnit: 99},
+            {name: "Cranberries, fresh", unit: "cup", gramsPerUnit: 99},
+            {name: "Cream (heavy, light, or half & half)", unit: "cup", gramsPerUnit: 240},
+            {name: "Cream cheese or Mascarpone", unit: "cup", gramsPerUnit: 226},
+            {name: "Dried fruit - apricots, figs, dates", unit: "cup", gramsPerUnit: 153},
+            {name: "Dried fruit - cranberries", unit: "cup", gramsPerUnit: 122},
+            {name: "Dried fruit - currants, cherries", unit: "cup", gramsPerUnit: 145},
+            {name: "Dried fruit - raisins, blueberries", unit: "cup", gramsPerUnit: 160},
+            {name: "Egg white, large", unit: "item", gramsPerUnit: 35},
+            {name: "Egg yolk, large", unit: "item", gramsPerUnit: 14},
+            {name: "Egg, large", unit: "item", gramsPerUnit: 50},
+            {name: "Espresso powder", unit: "TBSP", gramsPerUnit: 7},
+            {name: "Extract, vanilla, almond, or other", unit: "tsp", gramsPerUnit: 4.6},
+            {name: "Flax meal", unit: "cup", gramsPerUnit: 100},
+            {name: "Flaxseed", unit: "cup", gramsPerUnit: 140},
+            {name: "Flour, all-purpose", unit: "cup", gramsPerUnit: 130},
+            {name: "Flour, bread", unit: "cup", gramsPerUnit: 130},
+            {name: "Flour, cake, sifted", unit: "cup", gramsPerUnit: 113},
+            {name: "Flour, pastry", unit: "cup", gramsPerUnit: 120},
+            {name: "Flour, rice", unit: "cup", gramsPerUnit: 145},
+            {name: "Flour, rye", unit: "cup", gramsPerUnit: 117},
+            {name: "Flour, semolina", unit: "cup", gramsPerUnit: 163},
+            {name: "Flour, Whole wheat", unit: "cup", gramsPerUnit: 130},
+            {name: "Gelatin powder", unit: "TBSP", gramsPerUnit: 10},
+            {name: "Granola, unsweetened", unit: "cup", gramsPerUnit: 113},
+            {name: "Hazelnut flour", unit: "cup", gramsPerUnit: 94},
+            {name: "Hazelnuts, chopped", unit: "cup", gramsPerUnit: 125},
+            {name: "Hazelnuts, ground / meal", unit: "cup", gramsPerUnit: 89},
+            {name: "Hazelnuts, whole", unit: "cup", gramsPerUnit: 140},
+            {name: "Honey", unit: "cup", gramsPerUnit: 340},
+            {name: "Instant ClearJel", unit: "TBSP", gramsPerUnit: 8},
+            {name: "Jam or preserves", unit: "cup", gramsPerUnit: 315},
+            {name: "Lard", unit: "cup", gramsPerUnit: 212},
+            {name: "Lemon or lime juice", unit: "cup", gramsPerUnit: 224},
+            {name: "Lemon zest", unit: "tsp", gramsPerUnit: 5},
+            {name: "Macadamia nuts", unit: "cup", gramsPerUnit: 149},
+            {name: "Maple syrup", unit: "cup", gramsPerUnit: 320},
+            {name: "Marshmallows, mini", unit: "cup", gramsPerUnit: 43},
+            {name: "Matcha powder", unit: "TBSP", gramsPerUnit: 6},
+            {name: "Mayonnaise", unit: "cup", gramsPerUnit: 226},
+            {name: "Meringue powder", unit: "cup", gramsPerUnit: 172},
+            {name: "Milk (skim, 2%, or whole)", unit: "cup", gramsPerUnit: 243},
+            {name: "Milk alternatives (soy, oat, almond, etc.)", unit: "cup", gramsPerUnit: 242},
+            {name: "Milk, evaporated", unit: "cup", gramsPerUnit: 250},
+            {name: "Milk, sweetened condensed", unit: "cup", gramsPerUnit: 306},
+            {name: "Molasses", unit: "cup", gramsPerUnit: 336},
+            {name: "Non-diastatic malt powder", unit: "TBSP", gramsPerUnit: 9},
+            {name: "Nutella", unit: "cup", gramsPerUnit: 298},
+            {name: "Oats, rolled (old fashioned0", unit: "cup", gramsPerUnit: 95},
+            {name: "Oil (vegetable, seed, nut, coconut, etc.)", unit: "cup", gramsPerUnit: 218},
+            {name: "Orange peel, candied", unit: "cup", gramsPerUnit: 100},
+            {name: "Orange zest", unit: "tsp", gramsPerUnit: 5},
+            {name: "Peanut butter or other nut butter", unit: "cup", gramsPerUnit: 256},
+            {name: "Pectin, liquid", unit: "fluid ounce", gramsPerUnit: 29},
+            {name: "Pectin, powdered", unit: "TBSP", gramsPerUnit: 8},
+            {name: "Pistachios, chopped", unit: "cup", gramsPerUnit: 135},
+            {name: "Pistachios, shelled", unit: "cup", gramsPerUnit: 127},
+            {name: "Potato flour", unit: "cup", gramsPerUnit: 160},
+            {name: "Potato starch", unit: "cup", gramsPerUnit: 152},
+            {name: "Pumpkin purée", unit: "cup", gramsPerUnit: 227},
+            {name: "Raisins", unit: "cup", gramsPerUnit: 165},
+            {name: "Raspberries (fresh or frozen)", unit: "cup", gramsPerUnit: 130},
+            {name: "Rice flour (white)", unit: "cup", gramsPerUnit: 142},
+            {name: "Rice Krispies", unit: "cup", gramsPerUnit: 28},
+            {name: "Salt, Diamond Crystal kosher", unit: "tsp", gramsPerUnit: 2.8},
+            {name: "Salt, flaky", unit: "tsp", gramsPerUnit: 3.3},
+            {name: "Salt, Morton coarse kosher", unit: "tsp", gramsPerUnit: 5},
+            {name: "Salt, table / fine ground", unit: "tsp", gramsPerUnit: 6},
+            {name: "Seeds, poppy or sesame", unit: "TBSP", gramsPerUnit: 9},
+            {name: "Seeds, sunflower or pumpin", unit: "Cup", gramsPerUnit: 139},
+            {name: "Shortening, high ratio (e.g. Sweetex)", unit: "cup", gramsPerUnit: 193},
+            {name: "Shortening, vegetable (e.g. Crisco)", unit: "cup", gramsPerUnit: 190},
+            {name: "Sour cream", unit: "cup", gramsPerUnit: 227},
+            {name: "Sourdough starter", unit: "cup", gramsPerUnit: 234},
+            {name: "Spice, ground", unit: "tsp", gramsPerUnit: 2.2},
+            {name: "Sugar, baker's (superfine/caster)", unit: "cup", gramsPerUnit: 210},
+            {name: "Sugar, brown (light or dark)", unit: "cup", gramsPerUnit: 213},
+            {name: "Sugar, granulated (white)", unit: "cup", gramsPerUnit: 200},
+            {name: "Sugar, pearl", unit: "cup", gramsPerUnit: 192},
+            {name: "Sugar, powdered", unit: "cup", gramsPerUnit: 117},
+            {name: "Sugar, raw/Turbinado", unit: "cup", gramsPerUnit: 197},
+            {name: "Swedish Pearl Sugar", unit: "cup", gramsPerUnit: 196},
+            {name: "Tahini", unit: "cup", gramsPerUnit: 250},
+            {name: "Tapioca (quick cooking)", unit: "TBSP", gramsPerUnit: 10.5},
+            {name: "Tapioca starch or flour", unit: "cup", gramsPerUnit: 120},
+            {name: "Vital wheat gluten", unit: "TBSP", gramsPerUnit: 9},
+            {name: "Walnuts or pecans, chopped", unit: "cup", gramsPerUnit: 113},
+            {name: "Walnuts or pecans, pieces", unit: "cup", gramsPerUnit: 122},
+            {name: "Walnuts or pecans, whole", unit: "cup", gramsPerUnit: 101},
+            {name: "Water", unit: "TBSP", gramsPerUnit: 15},
+            {name: "Wheat germ", unit: "cup", gramsPerUnit: 112},
+            {name: "Yeast (instant)", unit: "tsp", gramsPerUnit: 3},
+            {name: "Yogurt, European style", unit: "cup", gramsPerUnit: 235},
+            {name: "Yogurt, Greek", unit: "cup", gramsPerUnit: 260},
+            {name: "Zucchini (shredded)", unit: "cup", gramsPerUnit: 135.5}
+        ];
+
+        // Unit conversion matrix - factors to convert FROM (row) TO (column)
+        const unitConversions = {
+            "cup": {
+                "cup": 1,
+                "stick": 0.5,
+                "TBSP": 0.0625,
+                "tsp": 0.020833,
+                "fluid ounce": 0.125,
+                "liter": 4.22675
+            },
+            "stick": {
+                "cup": 2,
+                "stick": 1,
+                "TBSP": 0.125,
+                "tsp": 0.042,
+                "fluid ounce": 0.25,
+                "liter": 8.438
+            },
+            "TBSP": {
+                "cup": 16,
+                "stick": 8,
+                "TBSP": 1,
+                "tsp": 0.333,
+                "fluid ounce": 2,
+                "liter": 67.504
+            },
+            "tsp": {
+                "cup": 48,
+                "stick": 24,
+                "TBSP": 3,
+                "tsp": 1,
+                "fluid ounce": 6,
+                "liter": 202.512
+            },
+            "fluid ounce": {
+                "cup": 8,
+                "stick": 4,
+                "TBSP": 0.5,
+                "tsp": 0.167,
+                "fluid ounce": 1,
+                "liter": 33.814
+            },
+            "liter": {
+                "cup": 0.237,
+                "stick": 0.119,
+                "TBSP": 0.015,
+                "tsp": 0.005,
+                "fluid ounce": 0.03,
+                "liter": 1
+            },
+            "gram": {
+                "gram": 1,
+                "oz": 28.35
+            },
+            "oz": {
+                "gram": 0.035,
+                "oz": 1
+            },
+            "item": {
+                "item": 1
+            }
+        };
+
+        const units = ["cup", "stick", "TBSP", "tsp", "fluid ounce", "liter", "gram", "oz", "item"];
+
+        // Ingredient autocomplete functionality
+        const ingredientInput = document.getElementById('ingredient');
+        const suggestionsDiv = document.getElementById('ingredientSuggestions');
+        let selectedIngredient = '';
+        let selectedIndex = -1;
+
+        ingredientInput.addEventListener('input', function() {
+            const searchTerm = this.value.toLowerCase();
+            selectedIngredient = '';
+            
+            if (searchTerm.length === 0) {
+                suggestionsDiv.classList.remove('show');
+                suggestionsDiv.innerHTML = '';
+                return;
+            }
+
+            // Filter ingredients that contain the search term
+            const matches = ingredients.filter(ing => 
+                ing.name.toLowerCase().includes(searchTerm)
+            );
+
+            if (matches.length === 0) {
+                suggestionsDiv.innerHTML = '<div class="no-results">No ingredients found</div>';
+                suggestionsDiv.classList.add('show');
+                return;
+            }
+
+            // Display matching ingredients
+            suggestionsDiv.innerHTML = matches.map(ing => 
+                `<div class="ingredient-suggestion" data-name="${ing.name}">${ing.name}</div>`
+            ).join('');
+            
+            suggestionsDiv.classList.add('show');
+            selectedIndex = -1;
+
+            // Add click handlers to suggestions
+            const suggestionElements = suggestionsDiv.querySelectorAll('.ingredient-suggestion');
+            suggestionElements.forEach(elem => {
+                elem.addEventListener('click', function() {
+                    selectIngredient(this.dataset.name);
+                });
+            });
+        });
+
+        ingredientInput.addEventListener('keydown', function(e) {
+            const suggestions = suggestionsDiv.querySelectorAll('.ingredient-suggestion');
+            
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                selectedIndex = Math.min(selectedIndex + 1, suggestions.length - 1);
+                updateSelectedSuggestion(suggestions);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                selectedIndex = Math.max(selectedIndex - 1, -1);
+                updateSelectedSuggestion(suggestions);
+            } else if (e.key === 'Enter' && selectedIndex >= 0) {
+                e.preventDefault();
+                selectIngredient(suggestions[selectedIndex].dataset.name);
+            } else if (e.key === 'Escape') {
+                suggestionsDiv.classList.remove('show');
+                selectedIndex = -1;
+            }
+        });
+
+        function updateSelectedSuggestion(suggestions) {
+            suggestions.forEach((elem, idx) => {
+                if (idx === selectedIndex) {
+                    elem.classList.add('selected');
+                    elem.scrollIntoView({ block: 'nearest' });
+                } else {
+                    elem.classList.remove('selected');
+                }
+            });
+        }
+
+        function selectIngredient(name) {
+            selectedIngredient = name;
+            ingredientInput.value = name;
+            suggestionsDiv.classList.remove('show');
+            suggestionsDiv.innerHTML = '';
+            selectedIndex = -1;
+        }
+
+        // Close suggestions when clicking outside
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.ingredient-autocomplete')) {
+                suggestionsDiv.classList.remove('show');
+                selectedIndex = -1;
+            }
+        });
+
+        // Populate unit dropdowns
+        const fromUnitSelect = document.getElementById('fromUnit');
+        const toUnitSelect = document.getElementById('toUnit');
+        units.forEach(unit => {
+            const option1 = document.createElement('option');
+            option1.value = unit;
+            option1.textContent = unit;
+            fromUnitSelect.appendChild(option1);
+
+            const option2 = document.createElement('option');
+            option2.value = unit;
+            option2.textContent = unit;
+            toUnitSelect.appendChild(option2);
+        });
+
+        // CONFIGURATION: Tolerance for snapping to standard fractions (as a percentage)
+        const FRACTION_SNAP_TOLERANCE = 0.07; // 7% - adjust this to change sensitivity
+
+        // Standard measurements for each unit type
+        const standardFractions = {
+            "cup": [
+                { value: 1/4, display: "¼" },
+                { value: 1/3, display: "⅓" },
+                { value: 1/2, display: "½" },
+                { value: 2/3, display: "⅔" },
+                { value: 3/4, display: "¾" }
+            ],
+            "TBSP": [
+                { value: 1/2, display: "½" }
+            ],
+            "tsp": [
+                { value: 1/8, display: "⅛" },
+                { value: 1/4, display: "¼" },
+                { value: 1/2, display: "½" },
+                { value: 3/4, display: "¾" }
+            ],
+            "stick": [
+                { value: 1/4, display: "¼" },
+                { value: 1/2, display: "½" },
+                { value: 3/4, display: "¾" }
+            ]
+        };
+
+        function formatFraction(decimal, unit) {
+            const whole = Math.floor(decimal);
+            const remainder = decimal - whole;
+
+            // Check if the remainder is close to zero
+            if (remainder < 0.01) {
+                return whole.toString();
+            }
+
+            // Get standard fractions for this unit type (if any)
+            const fractions = standardFractions[unit.toLowerCase()] || [];
+
+            // Try to match the remainder to a standard fraction
+            for (let frac of fractions) {
+                const tolerance = frac.value * FRACTION_SNAP_TOLERANCE;
+                if (Math.abs(remainder - frac.value) <= tolerance) {
+                    if (whole === 0) {
+                        return frac.display;
+                    }
+                    return whole + " " + frac.display;
+                }
+            }
+
+            // If no match, return decimal with 1-2 decimal places
+            if (whole === 0) {
+                return decimal.toFixed(2).replace(/\.?0+$/, '');
+            }
+            return decimal.toFixed(2).replace(/\.?0+$/, '');
+        }
+
+        function pluralizeUnit(unit, value) {
+            // Units that should be pluralized when value != 1
+            const pluralizable = {
+                "cup": "cups",
+                "gram": "grams",
+                "stick": "sticks",
+                "fluid ounce": "fluid ounces",
+                "liter": "liters",
+                "item": "items"
+            };
+
+            // Check if value is exactly 1 (accounting for formatted fractions)
+            const numericValue = parseFloat(value.replace(/[¼⅓½⅔¾]/g, function(match) {
+                const fractionMap = { "¼": "0.25", "⅓": "0.333", "½": "0.5", "⅔": "0.667", "¾": "0.75" };
+                return fractionMap[match];
+            }));
+
+            if (numericValue !== 1 && pluralizable[unit.toLowerCase()]) {
+                return pluralizable[unit.toLowerCase()];
+            }
+
+            return unit;
+        }
+
+        function formatResult(value, unit, isResultValue = false) {
+            const imperialVolume = ["cup", "TBSP", "tsp", "stick"];
+            
+            // Always use fractions for imperial volume in the result
+            if (imperialVolume.includes(unit)) {
+                return formatFraction(value, unit);
+            } else if (unit === "item") {
+                return value.toFixed(1).replace(/\.0$/, '');
+            } else {
+                return value.toFixed(1).replace(/\.0$/, '');
+            }
+        }
+
+        function convert() {
+            const ingredientName = selectedIngredient || ingredientInput.value.trim();
+            const quantity = parseFloat(document.getElementById('quantity').value);
+            const fromUnit = document.getElementById('fromUnit').value;
+            const toUnit = document.getElementById('toUnit').value;
+            const resultDiv = document.getElementById('result');
+
+            // Validation
+            if (!quantity || quantity <= 0) {
+                resultDiv.innerHTML = '<p class="result-placeholder">Please enter a valid quantity</p>';
+                return;
+            }
+            if (!fromUnit) {
+                resultDiv.innerHTML = '<p class="result-placeholder">Please select a starting unit</p>';
+                return;
+            }
+            if (!toUnit) {
+                resultDiv.innerHTML = '<p class="result-placeholder">Please select a unit to convert to</p>';
+                return;
+            }
+
+            let result;
+
+            // Find ingredient if selected
+            const ingredient = ingredientName ? ingredients.find(i => i.name === ingredientName) : null;
+
+            // Case 1: Direct unit conversion (same system)
+            if (unitConversions[fromUnit] && unitConversions[fromUnit][toUnit]) {
+                result = quantity / unitConversions[fromUnit][toUnit];
+            }
+            // Case 2: Need ingredient for conversion (volume/weight or vice versa)
+            else if (ingredient) {
+                // Convert fromUnit to ingredient's primary unit (in grams)
+                let gramsValue;
+                
+                if (fromUnit === "gram") {
+                    gramsValue = quantity;
+                } else if (fromUnit === "oz") {
+                    gramsValue = quantity / unitConversions["oz"]["gram"];
+                } else {
+                    // Convert to primary unit first
+                    let primaryAmount;
+                    if (fromUnit === ingredient.unit) {
+                        primaryAmount = quantity;
+                    } else if (unitConversions[fromUnit] && unitConversions[fromUnit][ingredient.unit]) {
+                        primaryAmount = quantity / unitConversions[fromUnit][ingredient.unit];
+                    } else {
+                        resultDiv.innerHTML = '<p class="result-placeholder">Cannot convert between these units</p>';
+                        return;
+                    }
+                    gramsValue = primaryAmount * ingredient.gramsPerUnit;
+                }
+
+                // Convert from grams to target unit
+                if (toUnit === "gram") {
+                    result = gramsValue;
+                } else if (toUnit === "oz") {
+                    result = gramsValue * unitConversions["oz"]["gram"];
+                } else {
+                    // Convert grams to primary unit, then to target
+                    const primaryAmount = gramsValue / ingredient.gramsPerUnit;
+                    if (toUnit === ingredient.unit) {
+                        result = primaryAmount;
+                    } else if (unitConversions[ingredient.unit] && unitConversions[ingredient.unit][toUnit]) {
+                        result = primaryAmount / unitConversions[ingredient.unit][toUnit];
+                    } else {
+                        resultDiv.innerHTML = '<p class="result-placeholder">Cannot convert between these units</p>';
+                        return;
+                    }
+                }
+            } else {
+                resultDiv.innerHTML = '<p class="result-placeholder">Please select an ingredient for this conversion</p>';
+                return;
+            }
+
+            // Format and display result
+            const formattedQuantity = formatResult(quantity, fromUnit);
+            const formattedResult = formatResult(result, toUnit);
+            
+            // Pluralize units
+            const fromUnitDisplay = pluralizeUnit(fromUnit, formattedQuantity);
+            const toUnitDisplay = pluralizeUnit(toUnit, formattedResult);
+            
+            const ingredientText = ingredientName ? ` ${ingredientName}` : '';
+            
+            resultDiv.classList.remove('show');
+            setTimeout(() => {
+                resultDiv.innerHTML = `
+                    <div class="result-text">
+                        <div class="result-from">${formattedQuantity} ${fromUnitDisplay}${ingredientText} =</div>
+                        <div class="result-to">${formattedResult} ${toUnitDisplay}${ingredientText}</div>
+                    </div>
+                `;
+                resultDiv.classList.add('show');
+            }, 100);
+        }
+
+        function clearForm() {
+            ingredientInput.value = '';
+            selectedIngredient = '';
+            suggestionsDiv.classList.remove('show');
+            suggestionsDiv.innerHTML = '';
+            document.getElementById('quantity').value = '';
+            document.getElementById('fromUnit').value = '';
+            document.getElementById('toUnit').value = '';
+            document.getElementById('result').innerHTML = '<p class="result-placeholder">Enter values above and click "Convert Now"</p>';
+            document.getElementById('result').classList.remove('show');
+        }
+
+        // Allow Enter key to trigger conversion
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                convert();
+            }
+        });
+    </script>
+</body>
+</html>
